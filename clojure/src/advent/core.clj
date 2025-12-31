@@ -7,7 +7,8 @@
             [advent.day6 :as day6]
             [advent.day7 :as day7]
             [advent.day8 :as day8]
-            [advent.day9 :as day9]))
+            [advent.day9 :as day9]
+            [advent.day10 :as day10]))
 
 (defn timed [f]
   (let [start (System/nanoTime)
@@ -76,5 +77,12 @@
   (let [input (day9/parse-input "day9-input.txt")
         [p1 t1] (timed #(day9/solve-part1 input))
         [p2 t2] (timed #(day9/solve-part2 input))]
+    (printf "Part 1: %d (%.2fms)%n" p1 t1)
+    (printf "Part 2: %d (%.2fms)%n" p2 t2))
+
+  (println "\n=== Day 10 ===")
+  (let [input (day10/parse-input "day10-input.txt")
+        [p1 t1] (timed #(day10/solve-part1 input))
+        [p2 t2] (timed #(day10/solve-part2 input))]
     (printf "Part 1: %d (%.2fms)%n" p1 t1)
     (printf "Part 2: %d (%.2fms)%n" p2 t2)))

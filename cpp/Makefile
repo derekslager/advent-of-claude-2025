@@ -1,7 +1,7 @@
 CXX = g++
 CXXFLAGS = -std=c++17 -O2 -Wall
 
-all: day1 day2 day3 day4 day5 day6 day7 day8 day9
+all: day1 day2 day3 day4 day5 day6 day7 day8 day9 day10
 
 day1: day1.cpp
 	$(CXX) $(CXXFLAGS) -o day1 day1.cpp
@@ -30,6 +30,9 @@ day8: day8.cpp
 day9: day9.cpp
 	$(CXX) $(CXXFLAGS) -o day9 day9.cpp
 
+day10: day10.cpp
+	$(CXX) $(CXXFLAGS) -o day10 day10.cpp
+
 run: all
 	./day1
 	./day2
@@ -40,6 +43,7 @@ run: all
 	./day7
 	./day8
 	./day9
+	./day10
 
 test: all
 	@echo "Testing Day 1..."
@@ -69,8 +73,11 @@ test: all
 	@echo "Testing Day 9..."
 	@./day9 | head -1 | grep -q "Part 1: 4777824480" && echo "Day 9 Part 1: PASSED" || echo "Day 9 Part 1: FAILED"
 	@./day9 | tail -1 | grep -q "Part 2: 1542119040" && echo "Day 9 Part 2: PASSED" || echo "Day 9 Part 2: FAILED"
+	@echo "Testing Day 10..."
+	@./day10 | head -1 | grep -q "Part 1: 419" && echo "Day 10 Part 1: PASSED" || echo "Day 10 Part 1: FAILED"
+	@./day10 | tail -1 | grep -q "Part 2: 18369" && echo "Day 10 Part 2: PASSED" || echo "Day 10 Part 2: FAILED"
 
 clean:
-	rm -f day1 day2 day3 day4 day5 day6 day7 day8 day9
+	rm -f day1 day2 day3 day4 day5 day6 day7 day8 day9 day10
 
 .PHONY: all run test clean

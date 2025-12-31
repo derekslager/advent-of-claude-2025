@@ -8,7 +8,8 @@
             [advent.day6 :as day6]
             [advent.day7 :as day7]
             [advent.day8 :as day8]
-            [advent.day9 :as day9]))
+            [advent.day9 :as day9]
+            [advent.day10 :as day10]))
 
 (deftest day1-test
   (let [input (day1/parse-input "day1-input.txt")]
@@ -72,3 +73,10 @@
       (is (= 4777824480 (day9/solve-part1 input))))
     (testing "Part 2"
       (is (= 1542119040 (day9/solve-part2 input))))))
+
+(deftest day10-test
+  (let [input (day10/parse-input "day10-input.txt")]
+    (testing "Part 1"
+      (is (= 419 (day10/solve-part1 input))))
+    (testing "Part 2"
+      (is (= 18369 (day10/solve-part2 input))))))

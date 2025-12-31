@@ -11,6 +11,7 @@ import day6
 import day7
 import day8
 import day9
+import day10
 
 class TestDay1(unittest.TestCase):
     def setUp(self):
@@ -110,6 +111,17 @@ class TestDay9(unittest.TestCase):
 
     def test_part2(self):
         self.assertEqual(day9.solve_part2(self.points), 1542119040)
+
+class TestDay10(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day10-input.txt"
+        self.machines = day10.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day10.solve_part1(self.machines), 419)
+
+    def test_part2(self):
+        self.assertEqual(day10.solve_part2(self.machines), 18369)
 
 if __name__ == "__main__":
     unittest.main()
