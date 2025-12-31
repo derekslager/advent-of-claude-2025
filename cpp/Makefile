@@ -1,7 +1,7 @@
 CXX = g++
 CXXFLAGS = -std=c++17 -O2 -Wall
 
-all: day1 day2 day3 day4 day5 day6
+all: day1 day2 day3 day4 day5 day6 day7 day8 day9
 
 day1: day1.cpp
 	$(CXX) $(CXXFLAGS) -o day1 day1.cpp
@@ -21,6 +21,15 @@ day5: day5.cpp
 day6: day6.cpp
 	$(CXX) $(CXXFLAGS) -o day6 day6.cpp
 
+day7: day7.cpp
+	$(CXX) $(CXXFLAGS) -o day7 day7.cpp
+
+day8: day8.cpp
+	$(CXX) $(CXXFLAGS) -o day8 day8.cpp
+
+day9: day9.cpp
+	$(CXX) $(CXXFLAGS) -o day9 day9.cpp
+
 run: all
 	./day1
 	./day2
@@ -28,6 +37,9 @@ run: all
 	./day4
 	./day5
 	./day6
+	./day7
+	./day8
+	./day9
 
 test: all
 	@echo "Testing Day 1..."
@@ -48,8 +60,17 @@ test: all
 	@echo "Testing Day 6..."
 	@./day6 | head -1 | grep -q "Part 1: 6100348226985" && echo "Day 6 Part 1: PASSED" || echo "Day 6 Part 1: FAILED"
 	@./day6 | tail -1 | grep -q "Part 2: 12377473011151" && echo "Day 6 Part 2: PASSED" || echo "Day 6 Part 2: FAILED"
+	@echo "Testing Day 7..."
+	@./day7 | head -1 | grep -q "Part 1: 1524" && echo "Day 7 Part 1: PASSED" || echo "Day 7 Part 1: FAILED"
+	@./day7 | tail -1 | grep -q "Part 2: 32982105837605" && echo "Day 7 Part 2: PASSED" || echo "Day 7 Part 2: FAILED"
+	@echo "Testing Day 8..."
+	@./day8 | head -1 | grep -q "Part 1: 50568" && echo "Day 8 Part 1: PASSED" || echo "Day 8 Part 1: FAILED"
+	@./day8 | tail -1 | grep -q "Part 2: 36045012" && echo "Day 8 Part 2: PASSED" || echo "Day 8 Part 2: FAILED"
+	@echo "Testing Day 9..."
+	@./day9 | head -1 | grep -q "Part 1: 4777824480" && echo "Day 9 Part 1: PASSED" || echo "Day 9 Part 1: FAILED"
+	@./day9 | tail -1 | grep -q "Part 2: 1542119040" && echo "Day 9 Part 2: PASSED" || echo "Day 9 Part 2: FAILED"
 
 clean:
-	rm -f day1 day2 day3 day4 day5 day6
+	rm -f day1 day2 day3 day4 day5 day6 day7 day8 day9
 
 .PHONY: all run test clean

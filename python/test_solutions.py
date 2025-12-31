@@ -8,6 +8,9 @@ import day3
 import day4
 import day5
 import day6
+import day7
+import day8
+import day9
 
 class TestDay1(unittest.TestCase):
     def setUp(self):
@@ -74,6 +77,39 @@ class TestDay6(unittest.TestCase):
 
     def test_part2(self):
         self.assertEqual(day6.solve_part2(self.lines), 12377473011151)
+
+class TestDay7(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day7-input.txt"
+        self.grid = day7.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day7.solve_part1(self.grid), 1524)
+
+    def test_part2(self):
+        self.assertEqual(day7.solve_part2(self.grid), 32982105837605)
+
+class TestDay8(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day8-input.txt"
+        self.points = day8.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day8.solve_part1(self.points), 50568)
+
+    def test_part2(self):
+        self.assertEqual(day8.solve_part2(self.points), 36045012)
+
+class TestDay9(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day9-input.txt"
+        self.points = day9.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day9.solve_part1(self.points), 4777824480)
+
+    def test_part2(self):
+        self.assertEqual(day9.solve_part2(self.points), 1542119040)
 
 if __name__ == "__main__":
     unittest.main()

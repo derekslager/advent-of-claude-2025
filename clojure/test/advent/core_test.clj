@@ -5,7 +5,10 @@
             [advent.day3 :as day3]
             [advent.day4 :as day4]
             [advent.day5 :as day5]
-            [advent.day6 :as day6]))
+            [advent.day6 :as day6]
+            [advent.day7 :as day7]
+            [advent.day8 :as day8]
+            [advent.day9 :as day9]))
 
 (deftest day1-test
   (let [input (day1/parse-input "day1-input.txt")]
@@ -48,3 +51,24 @@
       (is (= 6100348226985 (day6/solve-part1 input))))
     (testing "Part 2"
       (is (= 12377473011151 (day6/solve-part2 input))))))
+
+(deftest day7-test
+  (let [input (day7/parse-input "day7-input.txt")]
+    (testing "Part 1"
+      (is (= 1524 (day7/solve-part1 input))))
+    (testing "Part 2"
+      (is (= 32982105837605 (day7/solve-part2 input))))))
+
+(deftest day8-test
+  (let [input (day8/parse-input "day8-input.txt")]
+    (testing "Part 1"
+      (is (= 50568 (day8/solve-part1 input))))
+    (testing "Part 2"
+      (is (= 36045012 (day8/solve-part2 input))))))
+
+(deftest day9-test
+  (let [input (day9/parse-input "day9-input.txt")]
+    (testing "Part 1"
+      (is (= 4777824480 (day9/solve-part1 input))))
+    (testing "Part 2"
+      (is (= 1542119040 (day9/solve-part2 input))))))

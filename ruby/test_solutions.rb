@@ -8,6 +8,9 @@ require_relative 'day3'
 require_relative 'day4'
 require_relative 'day5'
 require_relative 'day6'
+require_relative 'day7'
+require_relative 'day8'
+require_relative 'day9'
 
 class TestDay1 < Minitest::Test
   def setup
@@ -96,5 +99,50 @@ class TestDay6 < Minitest::Test
 
   def test_part2
     assert_equal 12377473011151, Day6.solve_part2(@lines)
+  end
+end
+
+class TestDay7 < Minitest::Test
+  def setup
+    @input_file = File.join(__dir__, '..', 'resources', 'day7-input.txt')
+    @grid = Day7.parse_input(@input_file)
+  end
+
+  def test_part1
+    assert_equal 1524, Day7.solve_part1(@grid)
+  end
+
+  def test_part2
+    assert_equal 32982105837605, Day7.solve_part2(@grid)
+  end
+end
+
+class TestDay8 < Minitest::Test
+  def setup
+    @input_file = File.join(__dir__, '..', 'resources', 'day8-input.txt')
+    @points = Day8.parse_input(@input_file)
+  end
+
+  def test_part1
+    assert_equal 50568, Day8.solve_part1(@points)
+  end
+
+  def test_part2
+    assert_equal 36045012, Day8.solve_part2(@points)
+  end
+end
+
+class TestDay9 < Minitest::Test
+  def setup
+    @input_file = File.join(__dir__, '..', 'resources', 'day9-input.txt')
+    @points = Day9.parse_input(@input_file)
+  end
+
+  def test_part1
+    assert_equal 4777824480, Day9.solve_part1(@points)
+  end
+
+  def test_part2
+    assert_equal 1542119040, Day9.solve_part2(@points)
   end
 end

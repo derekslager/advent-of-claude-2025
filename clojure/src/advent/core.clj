@@ -1,7 +1,13 @@
 (ns advent.core
   (:require [advent.day1 :as day1]
             [advent.day2 :as day2]
-            [advent.day3 :as day3]))
+            [advent.day3 :as day3]
+            [advent.day4 :as day4]
+            [advent.day5 :as day5]
+            [advent.day6 :as day6]
+            [advent.day7 :as day7]
+            [advent.day8 :as day8]
+            [advent.day9 :as day9]))
 
 (defn timed [f]
   (let [start (System/nanoTime)
@@ -28,5 +34,47 @@
   (let [input (day3/parse-input "day3-input.txt")
         [p1 t1] (timed #(day3/solve-part1 input))
         [p2 t2] (timed #(day3/solve-part2 input))]
+    (printf "Part 1: %d (%.2fms)%n" p1 t1)
+    (printf "Part 2: %d (%.2fms)%n" p2 t2))
+
+  (println "\n=== Day 4 ===")
+  (let [input (day4/parse-input "day4-input.txt")
+        [p1 t1] (timed #(day4/solve-part1 input))
+        [p2 t2] (timed #(day4/solve-part2 input))]
+    (printf "Part 1: %d (%.2fms)%n" p1 t1)
+    (printf "Part 2: %d (%.2fms)%n" p2 t2))
+
+  (println "\n=== Day 5 ===")
+  (let [input (day5/parse-input "day5-input.txt")
+        [p1 t1] (timed #(day5/solve-part1 input))
+        [p2 t2] (timed #(day5/solve-part2 input))]
+    (printf "Part 1: %d (%.2fms)%n" p1 t1)
+    (printf "Part 2: %d (%.2fms)%n" p2 t2))
+
+  (println "\n=== Day 6 ===")
+  (let [input (day6/parse-input "day6-input.txt")
+        [p1 t1] (timed #(day6/solve-part1 input))
+        [p2 t2] (timed #(day6/solve-part2 input))]
+    (printf "Part 1: %d (%.2fms)%n" p1 t1)
+    (printf "Part 2: %d (%.2fms)%n" p2 t2))
+
+  (println "\n=== Day 7 ===")
+  (let [input (day7/parse-input "day7-input.txt")
+        [p1 t1] (timed #(day7/solve-part1 input))
+        [p2 t2] (timed #(day7/solve-part2 input))]
+    (printf "Part 1: %d (%.2fms)%n" p1 t1)
+    (printf "Part 2: %d (%.2fms)%n" p2 t2))
+
+  (println "\n=== Day 8 ===")
+  (let [input (day8/parse-input "day8-input.txt")
+        [p1 t1] (timed #(day8/solve-part1 input))
+        [p2 t2] (timed #(day8/solve-part2 input))]
+    (printf "Part 1: %d (%.2fms)%n" p1 t1)
+    (printf "Part 2: %d (%.2fms)%n" p2 t2))
+
+  (println "\n=== Day 9 ===")
+  (let [input (day9/parse-input "day9-input.txt")
+        [p1 t1] (timed #(day9/solve-part1 input))
+        [p2 t2] (timed #(day9/solve-part2 input))]
     (printf "Part 1: %d (%.2fms)%n" p1 t1)
     (printf "Part 2: %d (%.2fms)%n" p2 t2)))
