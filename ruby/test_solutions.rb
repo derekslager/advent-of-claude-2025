@@ -12,6 +12,7 @@ require_relative 'day7'
 require_relative 'day8'
 require_relative 'day9'
 require_relative 'day10'
+require_relative 'day11'
 
 class TestDay1 < Minitest::Test
   def setup
@@ -160,5 +161,20 @@ class TestDay10 < Minitest::Test
 
   def test_part2
     assert_equal 18369, Day10.solve_part2(@machines)
+  end
+end
+
+class TestDay11 < Minitest::Test
+  def setup
+    @input_file = File.join(__dir__, '..', 'resources', 'day11-input.txt')
+    @graph = Day11.parse_input(@input_file)
+  end
+
+  def test_part1
+    assert_equal 690, Day11.solve_part1(@graph)
+  end
+
+  def test_part2
+    assert_equal 557332758684000, Day11.solve_part2(@graph)
   end
 end
