@@ -1,9 +1,13 @@
 #!/usr/bin/env ruby
 
 require 'minitest/autorun'
+require 'set'
 require_relative 'day1'
 require_relative 'day2'
 require_relative 'day3'
+require_relative 'day4'
+require_relative 'day5'
+require_relative 'day6'
 
 class TestDay1 < Minitest::Test
   def setup
@@ -47,5 +51,50 @@ class TestDay3 < Minitest::Test
 
   def test_part2
     assert_equal 170147128753455, Day3.solve_part2(@banks)
+  end
+end
+
+class TestDay4 < Minitest::Test
+  def setup
+    @input_file = File.join(__dir__, '..', 'resources', 'day4-input.txt')
+    @grid = Day4.parse_input(@input_file)
+  end
+
+  def test_part1
+    assert_equal 1376, Day4.solve_part1(@grid)
+  end
+
+  def test_part2
+    assert_equal 8587, Day4.solve_part2(@grid)
+  end
+end
+
+class TestDay5 < Minitest::Test
+  def setup
+    @input_file = File.join(__dir__, '..', 'resources', 'day5-input.txt')
+    @input = Day5.parse_input(@input_file)
+  end
+
+  def test_part1
+    assert_equal 874, Day5.solve_part1(@input[:ranges], @input[:ids])
+  end
+
+  def test_part2
+    assert_equal 348548952146313, Day5.solve_part2(@input[:ranges])
+  end
+end
+
+class TestDay6 < Minitest::Test
+  def setup
+    @input_file = File.join(__dir__, '..', 'resources', 'day6-input.txt')
+    @lines = Day6.parse_input(@input_file)
+  end
+
+  def test_part1
+    assert_equal 6100348226985, Day6.solve_part1(@lines)
+  end
+
+  def test_part2
+    assert_equal 12377473011151, Day6.solve_part2(@lines)
   end
 end

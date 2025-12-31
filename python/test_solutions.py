@@ -5,6 +5,9 @@ from pathlib import Path
 import day1
 import day2
 import day3
+import day4
+import day5
+import day6
 
 class TestDay1(unittest.TestCase):
     def setUp(self):
@@ -38,6 +41,39 @@ class TestDay3(unittest.TestCase):
 
     def test_part2(self):
         self.assertEqual(day3.solve_part2(self.banks), 170147128753455)
+
+class TestDay4(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day4-input.txt"
+        self.grid = day4.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day4.solve_part1(self.grid), 1376)
+
+    def test_part2(self):
+        self.assertEqual(day4.solve_part2(self.grid), 8587)
+
+class TestDay5(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day5-input.txt"
+        self.ranges, self.ids = day5.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day5.solve_part1(self.ranges, self.ids), 874)
+
+    def test_part2(self):
+        self.assertEqual(day5.solve_part2(self.ranges), 348548952146313)
+
+class TestDay6(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day6-input.txt"
+        self.lines = day6.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day6.solve_part1(self.lines), 6100348226985)
+
+    def test_part2(self):
+        self.assertEqual(day6.solve_part2(self.lines), 12377473011151)
 
 if __name__ == "__main__":
     unittest.main()

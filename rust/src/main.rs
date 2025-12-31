@@ -1,6 +1,9 @@
 mod day1;
 mod day2;
 mod day3;
+mod day4;
+mod day5;
+mod day6;
 
 use std::path::Path;
 use std::time::Instant;
@@ -40,6 +43,39 @@ fn main() {
     let t2 = start.elapsed();
     println!("Part 1: {} ({:.2?})", p1, t1);
     println!("Part 2: {} ({:.2?})", p2, t2);
+
+    println!("\n=== Day 4 ===");
+    let input = day4::parse_input(&resources.join("day4-input.txt"));
+    let start = Instant::now();
+    let p1 = day4::solve_part1(&input);
+    let t1 = start.elapsed();
+    let start = Instant::now();
+    let p2 = day4::solve_part2(&input);
+    let t2 = start.elapsed();
+    println!("Part 1: {} ({:.2?})", p1, t1);
+    println!("Part 2: {} ({:.2?})", p2, t2);
+
+    println!("\n=== Day 5 ===");
+    let (ranges, ids) = day5::parse_input(&resources.join("day5-input.txt"));
+    let start = Instant::now();
+    let p1 = day5::solve_part1(&ranges, &ids);
+    let t1 = start.elapsed();
+    let start = Instant::now();
+    let p2 = day5::solve_part2(&ranges);
+    let t2 = start.elapsed();
+    println!("Part 1: {} ({:.2?})", p1, t1);
+    println!("Part 2: {} ({:.2?})", p2, t2);
+
+    println!("\n=== Day 6 ===");
+    let input = day6::parse_input(&resources.join("day6-input.txt"));
+    let start = Instant::now();
+    let p1 = day6::solve_part1(&input);
+    let t1 = start.elapsed();
+    let start = Instant::now();
+    let p2 = day6::solve_part2(&input);
+    let t2 = start.elapsed();
+    println!("Part 1: {} ({:.2?})", p1, t1);
+    println!("Part 2: {} ({:.2?})", p2, t2);
 }
 
 #[cfg(test)]
@@ -69,5 +105,26 @@ mod tests {
         let input = day3::parse_input(&resources().join("day3-input.txt"));
         assert_eq!(day3::solve_part1(&input), 17092);
         assert_eq!(day3::solve_part2(&input), 170147128753455);
+    }
+
+    #[test]
+    fn test_day4() {
+        let input = day4::parse_input(&resources().join("day4-input.txt"));
+        assert_eq!(day4::solve_part1(&input), 1376);
+        assert_eq!(day4::solve_part2(&input), 8587);
+    }
+
+    #[test]
+    fn test_day5() {
+        let (ranges, ids) = day5::parse_input(&resources().join("day5-input.txt"));
+        assert_eq!(day5::solve_part1(&ranges, &ids), 874);
+        assert_eq!(day5::solve_part2(&ranges), 348548952146313);
+    }
+
+    #[test]
+    fn test_day6() {
+        let input = day6::parse_input(&resources().join("day6-input.txt"));
+        assert_eq!(day6::solve_part1(&input), 6100348226985);
+        assert_eq!(day6::solve_part2(&input), 12377473011151);
     }
 }

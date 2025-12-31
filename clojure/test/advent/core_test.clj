@@ -2,7 +2,10 @@
   (:require [clojure.test :refer [deftest is testing]]
             [advent.day1 :as day1]
             [advent.day2 :as day2]
-            [advent.day3 :as day3]))
+            [advent.day3 :as day3]
+            [advent.day4 :as day4]
+            [advent.day5 :as day5]
+            [advent.day6 :as day6]))
 
 (deftest day1-test
   (let [input (day1/parse-input "day1-input.txt")]
@@ -24,3 +27,24 @@
       (is (= 17092 (day3/solve-part1 input))))
     (testing "Part 2"
       (is (= 170147128753455 (day3/solve-part2 input))))))
+
+(deftest day4-test
+  (let [input (day4/parse-input "day4-input.txt")]
+    (testing "Part 1"
+      (is (= 1376 (day4/solve-part1 input))))
+    (testing "Part 2"
+      (is (= 8587 (day4/solve-part2 input))))))
+
+(deftest day5-test
+  (let [input (day5/parse-input "day5-input.txt")]
+    (testing "Part 1"
+      (is (= 874 (day5/solve-part1 input))))
+    (testing "Part 2"
+      (is (= 348548952146313 (day5/solve-part2 input))))))
+
+(deftest day6-test
+  (let [input (day6/parse-input "day6-input.txt")]
+    (testing "Part 1"
+      (is (= 6100348226985 (day6/solve-part1 input))))
+    (testing "Part 2"
+      (is (= 12377473011151 (day6/solve-part2 input))))))
