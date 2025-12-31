@@ -9,6 +9,7 @@ mod day8;
 mod day9;
 mod day10;
 mod day11;
+mod day12;
 
 use std::path::Path;
 use std::time::Instant;
@@ -136,6 +137,13 @@ fn main() {
     let t2 = start.elapsed();
     println!("Part 1: {} ({:.2?})", p1, t1);
     println!("Part 2: {} ({:.2?})", p2, t2);
+
+    println!("\n=== Day 12 ===");
+    let input = day12::parse_input(&resources.join("day12-input.txt"));
+    let start = Instant::now();
+    let p1 = day12::solve_part1(&input);
+    let t1 = start.elapsed();
+    println!("Part 1: {} ({:.2?})", p1, t1);
 }
 
 #[cfg(test)]
@@ -221,5 +229,11 @@ mod tests {
         let input = day11::parse_input(&resources().join("day11-input.txt"));
         assert_eq!(day11::solve_part1(&input), 690);
         assert_eq!(day11::solve_part2(&input), 557332758684000);
+    }
+
+    #[test]
+    fn test_day12() {
+        let input = day12::parse_input(&resources().join("day12-input.txt"));
+        assert_eq!(day12::solve_part1(&input), 443);
     }
 }
