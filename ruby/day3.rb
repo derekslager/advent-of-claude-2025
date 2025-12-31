@@ -8,9 +8,12 @@ module Day3
   def self.max_joltage_2(bank)
     n = bank.length
     max_val = 0
+    # Pre-convert to integers for faster comparison
+    digits = bank.chars.map(&:to_i)
     (0...n).each do |i|
+      d1 = digits[i]
       ((i + 1)...n).each do |j|
-        val = bank[i].to_i * 10 + bank[j].to_i
+        val = d1 * 10 + digits[j]
         max_val = val if val > max_val
       end
     end

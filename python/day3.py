@@ -9,10 +9,16 @@ def parse_input(filename):
 def max_joltage_2(bank):
     max_val = 0
     n = len(bank)
+    # Pre-convert to integers for faster comparison
+    digits = [int(c) for c in bank]
     for i in range(n):
+        d1 = digits[i]
         for j in range(i + 1, n):
-            val = int(bank[i] + bank[j])
-            max_val = max(max_val, val)
+            d2 = digits[j]
+            # val = d1*10 + d2 or d2*10 + d1, we want max of all pairs
+            val = d1 * 10 + d2
+            if val > max_val:
+                max_val = val
     return max_val
 
 def max_joltage_12(bank):
