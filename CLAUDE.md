@@ -7,6 +7,12 @@ number in a series of files as below (example for Day 1):
 * @resources/day1-instructions.txt contains the detailed instructions
 * @resources/day1-input.txt contains the actual puzzle input
 
+You will be asked to generate solutions in a particular language. When
+you do this, create a subdirectory with a filesystem friendly name for
+the language (e.g. Python files in a "python" directory, C++ files in
+a "cpp" directory, etc). In this subdirectory, bootstrap a simple
+project that allows us to run and test and time the solutions.
+
 # Guidance
 
 Regardless of language:

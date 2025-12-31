@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+import unittest
+from pathlib import Path
+
+import day1
+import day2
+import day3
+
+class TestDay1(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day1-input.txt"
+        self.rotations = day1.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day1.solve_part1(self.rotations), 1150)
+
+    def test_part2(self):
+        self.assertEqual(day1.solve_part2(self.rotations), 6738)
+
+class TestDay2(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day2-input.txt"
+        self.ranges = day2.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day2.solve_part1(self.ranges), 19219508902)
+
+    def test_part2(self):
+        self.assertEqual(day2.solve_part2(self.ranges), 27180728081)
+
+class TestDay3(unittest.TestCase):
+    def setUp(self):
+        self.input_file = Path(__file__).parent.parent / "resources" / "day3-input.txt"
+        self.banks = day3.parse_input(self.input_file)
+
+    def test_part1(self):
+        self.assertEqual(day3.solve_part1(self.banks), 17092)
+
+    def test_part2(self):
+        self.assertEqual(day3.solve_part2(self.banks), 170147128753455)
+
+if __name__ == "__main__":
+    unittest.main()
