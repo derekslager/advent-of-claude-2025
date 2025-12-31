@@ -1,21 +1,18 @@
 #!/usr/bin/env ruby
 
 module Day4
+  DIRECTIONS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
+
   def self.parse_input(filename)
     File.readlines(filename).map(&:chomp).reject(&:empty?)
   end
 
-  def self.count_neighbors(grid, row, col)
-    rows = grid.length
-    cols = grid[0].length
+  def self.count_neighbors(grid, row, col, rows, cols)
     count = 0
-    (-1..1).each do |dr|
-      (-1..1).each do |dc|
-        next if dr == 0 && dc == 0
-        nr, nc = row + dr, col + dc
-        if nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] == '@'
-          count += 1
-        end
+    DIRECTIONS.each do |dr, dc|
+      nr, nc = row + dr, col + dc
+      if nr >= 0 && nr < rows && nc >= 0 && nc < cols && grid[nr][nc] == '@'
+        count += 1
       end
     end
     count
@@ -23,9 +20,10 @@ module Day4
 
   def self.find_accessible(grid)
     accessible = Set.new
+    rows, cols = grid.length, grid[0].length
     grid.each_with_index do |row, r|
       row.chars.each_with_index do |ch, c|
-        if ch == '@' && count_neighbors(grid, r, c) < 4
+        if ch == '@' && count_neighbors(grid, r, c, rows, cols) < 4
           accessible << [r, c]
         end
       end
@@ -39,15 +37,37 @@ module Day4
 
   def self.solve_part2(grid)
     grid = grid.map(&:dup)
-    total = 0
-    loop do
-      accessible = find_accessible(grid)
-      break if accessible.empty?
-      total += accessible.size
-      accessible.each do |r, c|
-        grid[r][c] = '.'
+    rows, cols = grid.length, grid[0].length
+
+    # Build initial neighbor counts for all '@' cells
+    neighbor_counts = {}
+    grid.each_with_index do |row, r|
+      row.chars.each_with_index do |ch, c|
+        if ch == '@'
+          neighbor_counts[[r, c]] = count_neighbors(grid, r, c, rows, cols)
+        end
       end
     end
+
+    total = 0
+    loop do
+      # Find all accessible cells
+      accessible = neighbor_counts.select { |_, cnt| cnt < 4 }.keys
+      break if accessible.empty?
+
+      total += accessible.size
+
+      # Remove accessible cells and update neighbor counts
+      accessible.each do |r, c|
+        grid[r][c] = '.'
+        neighbor_counts.delete([r, c])
+        DIRECTIONS.each do |dr, dc|
+          nr, nc = r + dr, c + dc
+          neighbor_counts[[nr, nc]] -= 1 if neighbor_counts.key?([nr, nc])
+        end
+      end
+    end
+
     total
   end
 end

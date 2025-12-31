@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import time
 from pathlib import Path
-from bisect import bisect_left, bisect_right
 
 def parse_input(filename):
     points = []
@@ -14,112 +13,106 @@ def parse_input(filename):
     return points
 
 def solve_part1(points):
-    # Find largest rectangle with red tiles at opposite corners
-    # Area includes both endpoints, so it's (width+1) * (height+1)
     max_area = 0
     n = len(points)
-
     for i in range(n):
+        x1, y1 = points[i]
         for j in range(i + 1, n):
-            x1, y1 = points[i]
             x2, y2 = points[j]
             area = (abs(x2 - x1) + 1) * (abs(y2 - y1) + 1)
-            max_area = max(max_area, area)
-
+            if area > max_area:
+                max_area = area
     return max_area
 
 def solve_part2(points):
     n = len(points)
 
-    # Build vertical segments for the boundary
-    # Each segment is (x, y_min, y_max) where y_min < y_max
+    # Pre-compute vertical and horizontal segments
     vertical_segments = []
+    horizontal_segments = []
+    boundary_points = set()
+
     for i in range(n):
         x1, y1 = points[i]
         x2, y2 = points[(i + 1) % n]
-        if x1 == x2:  # Vertical segment
-            vertical_segments.append((x1, min(y1, y2), max(y1, y2)))
 
-    # Sort vertical segments by x
+        if x1 == x2:  # Vertical
+            y_min, y_max = (y1, y2) if y1 < y2 else (y2, y1)
+            vertical_segments.append((x1, y_min, y_max))
+            for y in range(y_min, y_max + 1):
+                boundary_points.add((x1, y))
+        else:  # Horizontal
+            x_min, x_max = (x1, x2) if x1 < x2 else (x2, x1)
+            horizontal_segments.append((y1, x_min, x_max))
+            for x in range(x_min, x_max + 1):
+                boundary_points.add((x, y1))
+
     vertical_segments.sort()
-
-    # For a rectangle to be entirely inside the polygon,
-    # we need to check if all four corners are inside and
-    # no edge crosses the boundary
+    horizontal_segments.sort()
 
     def point_inside(px, py):
-        # Ray casting: count crossings to the right
         crossings = 0
         for x, y_min, y_max in vertical_segments:
-            if x > px and y_min < py < y_max:
+            if x <= px:
+                continue
+            if y_min < py < y_max:
                 crossings += 1
-        return crossings % 2 == 1
-
-    def point_on_boundary(px, py):
-        # Check if point is on any segment
-        for i in range(n):
-            x1, y1 = points[i]
-            x2, y2 = points[(i + 1) % n]
-            if x1 == x2:  # Vertical
-                if px == x1 and min(y1, y2) <= py <= max(y1, y2):
-                    return True
-            else:  # Horizontal
-                if py == y1 and min(x1, x2) <= px <= max(x1, x2):
-                    return True
-        return False
+        return crossings & 1
 
     def point_inside_or_boundary(px, py):
-        return point_on_boundary(px, py) or point_inside(px, py)
+        if (px, py) in boundary_points:
+            return True
+        return point_inside(px, py)
 
     def rect_inside(x_min, y_min, x_max, y_max):
-        # Check corners
-        if not point_inside_or_boundary(x_min, y_min):
+        # Check corners - use boundary_points set for fast lookup
+        if (x_min, y_min) not in boundary_points and not point_inside(x_min, y_min):
             return False
-        if not point_inside_or_boundary(x_max, y_min):
+        if (x_max, y_min) not in boundary_points and not point_inside(x_max, y_min):
             return False
-        if not point_inside_or_boundary(x_min, y_max):
+        if (x_min, y_max) not in boundary_points and not point_inside(x_min, y_max):
             return False
-        if not point_inside_or_boundary(x_max, y_max):
+        if (x_max, y_max) not in boundary_points and not point_inside(x_max, y_max):
             return False
 
-        # Check if any vertical segment crosses the top or bottom edge
+        # Check vertical segments don't cross through rectangle
         for x, seg_y_min, seg_y_max in vertical_segments:
-            if x_min < x < x_max:
-                # Check if segment crosses y_min or y_max
-                if seg_y_min < y_min < seg_y_max or seg_y_min < y_max < seg_y_max:
-                    return False
-                # Check if segment is entirely inside
-                if y_min < seg_y_min and seg_y_max < y_max:
-                    return False
+            if x <= x_min:
+                continue
+            if x >= x_max:
+                break
+            if (seg_y_min < y_min < seg_y_max) or (seg_y_min < y_max < seg_y_max):
+                return False
+            if y_min < seg_y_min and seg_y_max < y_max:
+                return False
 
-        # Check if any horizontal segment crosses the left or right edge
-        for i in range(n):
-            px1, py1 = points[i]
-            px2, py2 = points[(i + 1) % n]
-            if py1 == py2:  # Horizontal segment
-                seg_x_min, seg_x_max = min(px1, px2), max(px1, px2)
-                y = py1
-                if y_min < y < y_max:
-                    if seg_x_min < x_min < seg_x_max or seg_x_min < x_max < seg_x_max:
-                        return False
-                    if x_min < seg_x_min and seg_x_max < x_max:
-                        return False
+        # Check horizontal segments don't cross through rectangle
+        for y, seg_x_min, seg_x_max in horizontal_segments:
+            if y <= y_min:
+                continue
+            if y >= y_max:
+                break
+            if (seg_x_min < x_min < seg_x_max) or (seg_x_min < x_max < seg_x_max):
+                return False
+            if x_min < seg_x_min and seg_x_max < x_max:
+                return False
 
         return True
 
     max_area = 0
-
     for i in range(n):
+        x1, y1 = points[i]
         for j in range(i + 1, n):
-            x1, y1 = points[i]
             x2, y2 = points[j]
-
-            x_min, x_max = min(x1, x2), max(x1, x2)
-            y_min, y_max = min(y1, y2), max(y1, y2)
+            x_min = x1 if x1 < x2 else x2
+            x_max = x2 if x1 < x2 else x1
+            y_min = y1 if y1 < y2 else y2
+            y_max = y2 if y1 < y2 else y1
 
             if rect_inside(x_min, y_min, x_max, y_max):
                 area = (x_max - x_min + 1) * (y_max - y_min + 1)
-                max_area = max(max_area, area)
+                if area > max_area:
+                    max_area = area
 
     return max_area
 

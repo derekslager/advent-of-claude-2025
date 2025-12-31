@@ -1,12 +1,11 @@
 #!/usr/bin/env ruby
+require 'set'
 
 module Day9
-  Point2D = Struct.new(:x, :y)
-
   def self.parse_input(filename)
     File.readlines(filename).map(&:chomp).reject(&:empty?).map do |line|
       x, y = line.split(',').map(&:to_i)
-      Point2D.new(x, y)
+      [x, y]
     end
   end
 
@@ -15,106 +14,97 @@ module Day9
     max_area = 0
 
     (0...n).each do |i|
+      x1, y1 = points[i]
       ((i + 1)...n).each do |j|
-        area = ((points[j].x - points[i].x).abs + 1) *
-               ((points[j].y - points[i].y).abs + 1)
-        max_area = [max_area, area].max
+        x2, y2 = points[j]
+        area = ((x2 - x1).abs + 1) * ((y2 - y1).abs + 1)
+        max_area = area if area > max_area
       end
     end
 
     max_area
   end
 
-  def self.build_vertical_segments(points)
-    n = points.length
-    segments = []
-
-    (0...n).each do |i|
-      p1 = points[i]
-      p2 = points[(i + 1) % n]
-      if p1.x == p2.x
-        segments << [p1.x, [p1.y, p2.y].min, [p1.y, p2.y].max]
-      end
-    end
-
-    segments.sort_by { |s| s[0] }
-  end
-
-  def self.point_inside?(px, py, vertical_segments)
-    crossings = vertical_segments.count do |x, y_min, y_max|
-      x > px && y_min < py && py < y_max
-    end
-    crossings.odd?
-  end
-
-  def self.point_on_boundary?(px, py, points)
-    n = points.length
-    (0...n).any? do |i|
-      p1 = points[i]
-      p2 = points[(i + 1) % n]
-      if p1.x == p2.x
-        px == p1.x && py >= [p1.y, p2.y].min && py <= [p1.y, p2.y].max
-      else
-        py == p1.y && px >= [p1.x, p2.x].min && px <= [p1.x, p2.x].max
-      end
-    end
-  end
-
-  def self.point_inside_or_boundary?(px, py, points, vertical_segments)
-    point_on_boundary?(px, py, points) || point_inside?(px, py, vertical_segments)
-  end
-
-  def self.rect_inside?(x_min, y_min, x_max, y_max, points, vertical_segments)
-    # Check all four corners
-    return false unless point_inside_or_boundary?(x_min, y_min, points, vertical_segments)
-    return false unless point_inside_or_boundary?(x_max, y_min, points, vertical_segments)
-    return false unless point_inside_or_boundary?(x_min, y_max, points, vertical_segments)
-    return false unless point_inside_or_boundary?(x_max, y_max, points, vertical_segments)
-
-    # Check vertical segments don't cross through rectangle
-    vertical_segments.each do |x, seg_y_min, seg_y_max|
-      if x_min < x && x < x_max
-        return false if (seg_y_min < y_min && y_min < seg_y_max) ||
-                        (seg_y_min < y_max && y_max < seg_y_max) ||
-                        (y_min < seg_y_min && seg_y_max < y_max)
-      end
-    end
-
-    # Check horizontal segments don't cross through rectangle
-    n = points.length
-    (0...n).each do |i|
-      p1 = points[i]
-      p2 = points[(i + 1) % n]
-      if p1.y == p2.y
-        seg_x_min = [p1.x, p2.x].min
-        seg_x_max = [p1.x, p2.x].max
-        y = p1.y
-        if y_min < y && y < y_max
-          return false if (seg_x_min < x_min && x_min < seg_x_max) ||
-                          (seg_x_min < x_max && x_max < seg_x_max) ||
-                          (x_min < seg_x_min && seg_x_max < x_max)
-        end
-      end
-    end
-
-    true
-  end
-
   def self.solve_part2(points)
     n = points.length
-    vertical_segments = build_vertical_segments(points)
+
+    # Pre-compute segments and boundary points
+    vertical_segments = []
+    horizontal_segments = []
+    boundary_points = Set.new
+
+    (0...n).each do |i|
+      x1, y1 = points[i]
+      x2, y2 = points[(i + 1) % n]
+
+      if x1 == x2  # Vertical
+        y_min, y_max = y1 < y2 ? [y1, y2] : [y2, y1]
+        vertical_segments << [x1, y_min, y_max]
+        (y_min..y_max).each { |y| boundary_points.add([x1, y]) }
+      else  # Horizontal
+        x_min, x_max = x1 < x2 ? [x1, x2] : [x2, x1]
+        horizontal_segments << [y1, x_min, x_max]
+        (x_min..x_max).each { |x| boundary_points.add([x, y1]) }
+      end
+    end
+
+    vertical_segments.sort_by! { |s| s[0] }
+    horizontal_segments.sort_by! { |s| s[0] }
+
+    point_inside = lambda do |px, py|
+      crossings = 0
+      vertical_segments.each do |x, y_min, y_max|
+        next if x <= px
+        crossings += 1 if y_min < py && py < y_max
+      end
+      crossings.odd?
+    end
+
+    rect_inside = lambda do |x_min, y_min, x_max, y_max|
+      # Check corners
+      [[x_min, y_min], [x_max, y_min], [x_min, y_max], [x_max, y_max]].each do |px, py|
+        unless boundary_points.include?([px, py]) || point_inside.call(px, py)
+          return false
+        end
+      end
+
+      # Check vertical segments
+      vertical_segments.each do |x, seg_y_min, seg_y_max|
+        next if x <= x_min
+        break if x >= x_max
+        if (seg_y_min < y_min && y_min < seg_y_max) ||
+           (seg_y_min < y_max && y_max < seg_y_max) ||
+           (y_min < seg_y_min && seg_y_max < y_max)
+          return false
+        end
+      end
+
+      # Check horizontal segments
+      horizontal_segments.each do |y, seg_x_min, seg_x_max|
+        next if y <= y_min
+        break if y >= y_max
+        if (seg_x_min < x_min && x_min < seg_x_max) ||
+           (seg_x_min < x_max && x_max < seg_x_max) ||
+           (x_min < seg_x_min && seg_x_max < x_max)
+          return false
+        end
+      end
+
+      true
+    end
+
     max_area = 0
 
     (0...n).each do |i|
+      x1, y1 = points[i]
       ((i + 1)...n).each do |j|
-        x_min = [points[i].x, points[j].x].min
-        x_max = [points[i].x, points[j].x].max
-        y_min = [points[i].y, points[j].y].min
-        y_max = [points[i].y, points[j].y].max
+        x2, y2 = points[j]
+        x_min, x_max = x1 < x2 ? [x1, x2] : [x2, x1]
+        y_min, y_max = y1 < y2 ? [y1, y2] : [y2, y1]
 
-        if rect_inside?(x_min, y_min, x_max, y_max, points, vertical_segments)
+        if rect_inside.call(x_min, y_min, x_max, y_max)
           area = (x_max - x_min + 1) * (y_max - y_min + 1)
-          max_area = [max_area, area].max
+          max_area = area if area > max_area
         end
       end
     end

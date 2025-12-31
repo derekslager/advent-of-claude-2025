@@ -6,16 +6,14 @@ def parse_input(filename):
     with open(filename) as f:
         return [line.rstrip('\n') for line in f]
 
-def count_neighbors(grid, row, col):
+DIRECTIONS = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+
+def count_neighbors(grid, row, col, rows, cols):
     count = 0
-    rows, cols = len(grid), len(grid[0])
-    for dr in [-1, 0, 1]:
-        for dc in [-1, 0, 1]:
-            if dr == 0 and dc == 0:
-                continue
-            nr, nc = row + dr, col + dc
-            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == '@':
-                count += 1
+    for dr, dc in DIRECTIONS:
+        nr, nc = row + dr, col + dc
+        if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == '@':
+            count += 1
     return count
 
 def find_accessible(grid):
@@ -23,7 +21,7 @@ def find_accessible(grid):
     rows, cols = len(grid), len(grid[0])
     for r in range(rows):
         for c in range(cols):
-            if grid[r][c] == '@' and count_neighbors(grid, r, c) < 4:
+            if grid[r][c] == '@' and count_neighbors(grid, r, c, rows, cols) < 4:
                 accessible.add((r, c))
     return accessible
 
@@ -32,14 +30,34 @@ def solve_part1(grid):
 
 def solve_part2(grid):
     grid = [list(row) for row in grid]
+    rows, cols = len(grid), len(grid[0])
+
+    # Build initial neighbor counts for all '@' cells
+    neighbor_counts = {}
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == '@':
+                neighbor_counts[(r, c)] = count_neighbors(grid, r, c, rows, cols)
+
     total = 0
     while True:
-        accessible = find_accessible(grid)
+        # Find all accessible cells (neighbors < 4)
+        accessible = [pos for pos, cnt in neighbor_counts.items() if cnt < 4]
         if not accessible:
             break
+
         total += len(accessible)
+
+        # Remove accessible cells and update neighbor counts
         for r, c in accessible:
             grid[r][c] = '.'
+            del neighbor_counts[(r, c)]
+            # Decrement neighbor count for all remaining neighbors
+            for dr, dc in DIRECTIONS:
+                nr, nc = r + dr, c + dc
+                if (nr, nc) in neighbor_counts:
+                    neighbor_counts[(nr, nc)] -= 1
+
     return total
 
 def main():
