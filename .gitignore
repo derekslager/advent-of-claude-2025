@@ -3,3 +3,4 @@ cpp/day[1-9]
 cpp/day1[0-2]
 /python/__pycache__/
 /rust/target/
+/__pycache__/

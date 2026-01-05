@@ -7,6 +7,8 @@ import re
 import os
 from pathlib import Path
 
+import tiktoken
+
 ROOT = Path(__file__).parent
 DAYS = range(1, 11)
 LANGUAGES = ['Python', 'JavaScript', 'Rust', 'C++', 'Clojure', 'Ruby']
@@ -52,6 +54,54 @@ def count_lines():
             loc['Ruby'][day] = sum(1 for _ in open(path))
 
     return loc
+
+def count_tokens():
+    """Count tokens for each day in each language using OpenAI tokenizer."""
+    enc = tiktoken.get_encoding("cl100k_base")  # GPT-4 tokenizer
+    tokens = {lang: {} for lang in LANGUAGES}
+
+    def count_file_tokens(path):
+        if path.exists():
+            return len(enc.encode(path.read_text()))
+        return 0
+
+    # Python
+    for day in DAYS:
+        path = ROOT / 'python' / f'day{day}.py'
+        if path.exists():
+            tokens['Python'][day] = count_file_tokens(path)
+
+    # JavaScript
+    for day in DAYS:
+        path = ROOT / 'javascript' / f'day{day}.js'
+        if path.exists():
+            tokens['JavaScript'][day] = count_file_tokens(path)
+
+    # Rust
+    for day in DAYS:
+        path = ROOT / 'rust' / 'src' / f'day{day}.rs'
+        if path.exists():
+            tokens['Rust'][day] = count_file_tokens(path)
+
+    # C++
+    for day in DAYS:
+        path = ROOT / 'cpp' / f'day{day}.cpp'
+        if path.exists():
+            tokens['C++'][day] = count_file_tokens(path)
+
+    # Clojure
+    for day in DAYS:
+        path = ROOT / 'clojure' / 'src' / 'advent' / f'day{day}.clj'
+        if path.exists():
+            tokens['Clojure'][day] = count_file_tokens(path)
+
+    # Ruby
+    for day in DAYS:
+        path = ROOT / 'ruby' / f'day{day}.rb'
+        if path.exists():
+            tokens['Ruby'][day] = count_file_tokens(path)
+
+    return tokens
 
 def run_python():
     """Run Python solutions and return timings."""
@@ -269,9 +319,10 @@ def main():
     print("=" * 60)
     print()
 
-    # Count lines of code
-    print("Counting lines of code...")
+    # Count lines of code and tokens
+    print("Counting lines of code and tokens...")
     loc = count_lines()
+    tokens = count_tokens()
 
     # Run all solutions
     print("Running Python...")
@@ -319,6 +370,29 @@ def main():
     print(row)
     print()
 
+    # Print tokens table
+    print("## Tokens (cl100k_base)")
+    print()
+    header = "| Day |" + "|".join(f" {lang:^10} " for lang in LANGUAGES) + "|"
+    sep = "|-----|" + "|".join("-" * 12 for _ in LANGUAGES) + "|"
+    print(header)
+    print(sep)
+
+    for day in DAYS:
+        row = f"| {day}   |"
+        for lang in LANGUAGES:
+            val = tokens[lang].get(day, '-')
+            row += f" {val:^10} |"
+        print(row)
+
+    # Totals
+    row = "| **Total** |"
+    for lang in LANGUAGES:
+        total = sum(tokens[lang].values())
+        row += f" **{total}** |"
+    print(row)
+    print()
+
     # Print runtime table
     print("## Runtimes")
     print()
@@ -353,6 +427,17 @@ def main():
     for lang in LANGUAGES:
         total = sum(loc[lang].values())
         if total == min_loc:
+            row += f" **{total}** |"
+        else:
+            row += f" {total:^10} |"
+    print(row)
+
+    # Total Tokens
+    row = "| Total Tokens |"
+    min_tokens = min(sum(tokens[lang].values()) for lang in LANGUAGES)
+    for lang in LANGUAGES:
+        total = sum(tokens[lang].values())
+        if total == min_tokens:
             row += f" **{total}** |"
         else:
             row += f" {total:^10} |"
