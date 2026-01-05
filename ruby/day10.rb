@@ -1,5 +1,6 @@
 #!/usr/bin/env ruby
 require 'set'
+require 'highs'
 
 module Day10
   Machine = Struct.new(:lights, :buttons, :joltage)
@@ -91,6 +92,7 @@ module Day10
     min_presses == Float::INFINITY ? -1 : min_presses
   end
 
+  # Use HiGHS MIP solver for integer linear programming
   def self.solve_integer_system(target, buttons)
     n_counters = target.length
     n_buttons = buttons.length
@@ -98,133 +100,56 @@ module Day10
     return target.all?(&:zero?) ? 0 : -1 if n_buttons == 0
     return 0 if target.all?(&:zero?)
 
-    # Build augmented matrix [A | target]
-    augmented = (0...n_counters).map do |counter|
-      row = buttons.map { |btn| btn.include?(counter) ? 1 : 0 }
-      row << target[counter]
-      row
-    end
+    begin
+      max_val = target.max + 10
 
-    # Gaussian elimination with integer arithmetic
-    pivot_cols = []
-    pivot_row = 0
+      # Build constraint matrix in rowwise sparse format
+      # Each constraint: sum of buttons affecting counter i = target[i]
+      a_start = [0]
+      a_index = []
+      a_value = []
 
-    (0...n_buttons).each do |col|
-      break if pivot_row >= n_counters
+      row_lower = []
+      row_upper = []
 
-      found = (pivot_row...n_counters).find { |row| augmented[row][col] != 0 }
-      next unless found
+      n_counters.times do |counter|
+        row_lower << target[counter].to_f
+        row_upper << target[counter].to_f
 
-      augmented[pivot_row], augmented[found] = augmented[found], augmented[pivot_row]
-      pivot_cols << col
-
-      (0...n_counters).each do |row|
-        next if row == pivot_row || augmented[row][col] == 0
-
-        a = augmented[pivot_row][col]
-        b = augmented[row][col]
-        (0..n_buttons).each do |c|
-          augmented[row][c] = augmented[row][c] * a - augmented[pivot_row][c] * b
-        end
-
-        # Reduce by GCD
-        g = augmented[row].reduce(0) { |acc, v| gcd(acc, v) }
-        if g > 1
-          (0..n_buttons).each { |c| augmented[row][c] /= g }
-        end
-      end
-
-      pivot_row += 1
-    end
-
-    # Check for inconsistency
-    (0...n_counters).each do |row|
-      if (0...n_buttons).all? { |c| augmented[row][c] == 0 } && augmented[row][n_buttons] != 0
-        return -1
-      end
-    end
-
-    # Find free variables
-    pivot_set = pivot_cols.to_set
-    free_cols = (0...n_buttons).reject { |c| pivot_set.include?(c) }
-
-    max_free = target.max + 10
-    best_result = Float::INFINITY
-
-    try_free_vars = lambda do |idx, free_vals, current_sum|
-      return if current_sum >= best_result
-
-      if idx == free_cols.length
-        solution = Array.new(n_buttons, 0)
-
-        # Set free variables
-        free_cols.each_with_index { |col, i| solution[col] = free_vals[i] }
-
-        # Back substitute
-        pivot_cols.reverse.each_with_index do |col, rev_i|
-          i = pivot_cols.length - 1 - rev_i
-          rhs = augmented[i][n_buttons]
-          ((col + 1)...n_buttons).each { |c| rhs -= augmented[i][c] * solution[c] }
-          pivot = augmented[i][col]
-          return if rhs % pivot != 0
-          solution[col] = rhs / pivot
-          return if solution[col] < 0
-        end
-
-        total = solution.sum
-        best_result = [best_result, total].min
-        return
-      end
-
-      (0..max_free).each do |v|
-        break if v + current_sum >= best_result
-        free_vals[idx] = v
-        try_free_vars.call(idx + 1, free_vals, current_sum + v)
-      end
-    end
-
-    if free_cols.length <= 4
-      try_free_vars.call(0, Array.new(free_cols.length, 0), 0)
-    elsif free_cols.empty?
-      solution = Array.new(n_buttons, 0)
-      pivot_cols.reverse.each_with_index do |col, rev_i|
-        i = pivot_cols.length - 1 - rev_i
-        rhs = augmented[i][n_buttons]
-        ((col + 1)...n_buttons).each { |c| rhs -= augmented[i][c] * solution[c] }
-        pivot = augmented[i][col]
-        return -1 if rhs % pivot != 0
-        solution[col] = rhs / pivot
-        return -1 if solution[col] < 0
-      end
-      best_result = solution.sum
-    else
-      # Random search for many free variables
-      10000.times do |attempt|
-        break if best_result < Float::INFINITY
-
-        free_vals = free_cols.each_with_index.map { |_, i| (attempt * (i + 1) * 17) % 50 }
-        solution = Array.new(n_buttons, 0)
-
-        free_cols.each_with_index { |col, i| solution[col] = free_vals[i] }
-
-        valid = true
-        pivot_cols.reverse.each_with_index do |col, rev_i|
-          i = pivot_cols.length - 1 - rev_i
-          rhs = augmented[i][n_buttons]
-          ((col + 1)...n_buttons).each { |c| rhs -= augmented[i][c] * solution[c] }
-          pivot = augmented[i][col]
-          if rhs % pivot != 0 || rhs / pivot < 0
-            valid = false
-            break
+        buttons.each_with_index do |btn, btn_idx|
+          if btn.include?(counter)
+            a_index << btn_idx
+            a_value << 1.0
           end
-          solution[col] = rhs / pivot
         end
-
-        best_result = [best_result, solution.sum].min if valid
+        a_start << a_index.length
       end
-    end
 
-    best_result == Float::INFINITY ? -1 : best_result
+      # Solve using HiGHS MIP
+      model = Highs.mip(
+        sense: :minimize,
+        col_cost: Array.new(n_buttons, 1.0),
+        col_lower: Array.new(n_buttons, 0.0),
+        col_upper: Array.new(n_buttons, max_val.to_f),
+        row_lower: row_lower,
+        row_upper: row_upper,
+        a_format: :rowwise,
+        a_start: a_start,
+        a_index: a_index,
+        a_value: a_value,
+        integrality: Array.new(n_buttons, 1)  # 1 = integer
+      )
+
+      result = model.solve
+
+      if result[:status] == :optimal
+        result[:col_value].sum.round
+      else
+        -1
+      end
+    rescue => e
+      -1
+    end
   end
 
   def self.solve_part1(machines)

@@ -22,11 +22,25 @@ module Day2
   def self.repeated_pattern?(n)
     s = n.to_s
     len = s.length
-    (1..len / 2).any? do |pattern_len|
-      next false unless (len % pattern_len).zero?
-      pattern = s[0...pattern_len]
-      pattern * (len / pattern_len) == s
+    pattern_len = 1
+    while pattern_len <= len / 2
+      if (len % pattern_len).zero?
+        pattern = s[0, pattern_len]
+        repeats = len / pattern_len
+        match = true
+        k = 1
+        while k < repeats
+          unless s[k * pattern_len, pattern_len] == pattern
+            match = false
+            break
+          end
+          k += 1
+        end
+        return true if match
+      end
+      pattern_len += 1
     end
+    false
   end
 
   def self.solve_part1(ranges)
@@ -42,8 +56,34 @@ module Day2
   def self.solve_part2(ranges)
     total = 0
     ranges.each do |start, finish|
-      (start..finish).each do |n|
-        total += n if repeated_pattern?(n)
+      n = start
+      while n <= finish
+        s = n.to_s
+        len = s.length
+        pattern_len = 1
+        found = false
+        while pattern_len <= len / 2
+          if (len % pattern_len).zero?
+            pattern = s[0, pattern_len]
+            repeats = len / pattern_len
+            match = true
+            k = 1
+            while k < repeats
+              unless s[k * pattern_len, pattern_len] == pattern
+                match = false
+                break
+              end
+              k += 1
+            end
+            if match
+              found = true
+              break
+            end
+          end
+          pattern_len += 1
+        end
+        total += n if found
+        n += 1
       end
     end
     total
