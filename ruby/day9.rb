@@ -25,10 +25,33 @@ module Day9
     max_area
   end
 
+  def self.bsearch_left(arr, val)
+    lo, hi = 0, arr.length
+    while lo < hi
+      mid = (lo + hi) >> 1
+      if arr[mid] < val
+        lo = mid + 1
+      else
+        hi = mid
+      end
+    end
+    lo
+  end
+
+  def self.point_inside?(px, py, vseg, v_x_coords)
+    crossings = 0
+    start = bsearch_left(v_x_coords, px + 1)
+    (start...vseg.length).each do |k|
+      seg_y_min, seg_y_max = vseg[k][1], vseg[k][2]
+      crossings += 1 if seg_y_min < py && py < seg_y_max
+    end
+    crossings.odd?
+  end
+
   def self.solve_part2(points)
     n = points.length
 
-    # Pre-compute segments and boundary points using hash for O(1) lookup
+    # Pre-compute segments and boundary points
     vertical_segments = []
     horizontal_segments = []
     boundary_points = {}
@@ -51,6 +74,11 @@ module Day9
     vertical_segments.sort_by! { |s| s[0] }
     horizontal_segments.sort_by! { |s| s[0] }
 
+    v_x_coords = vertical_segments.map { |s| s[0] }
+    h_y_coords = horizontal_segments.map { |s| s[0] }
+    n_vseg = vertical_segments.length
+    n_hseg = horizontal_segments.length
+
     max_area = 0
 
     (0...n).each do |i|
@@ -60,44 +88,26 @@ module Day9
         x_min, x_max = x1 < x2 ? [x1, x2] : [x2, x1]
         y_min, y_max = y1 < y2 ? [y1, y2] : [y2, y1]
 
-        # Check corners inline - avoid array allocation
+        # Check corners
         unless boundary_points[(x_min << 20) | y_min]
-          crossings = 0
-          vertical_segments.each do |x, seg_y_min, seg_y_max|
-            next if x <= x_min
-            crossings += 1 if seg_y_min < y_min && y_min < seg_y_max
-          end
-          next unless crossings.odd?
+          next unless point_inside?(x_min, y_min, vertical_segments, v_x_coords)
         end
         unless boundary_points[(x_max << 20) | y_min]
-          crossings = 0
-          vertical_segments.each do |x, seg_y_min, seg_y_max|
-            next if x <= x_max
-            crossings += 1 if seg_y_min < y_min && y_min < seg_y_max
-          end
-          next unless crossings.odd?
+          next unless point_inside?(x_max, y_min, vertical_segments, v_x_coords)
         end
         unless boundary_points[(x_min << 20) | y_max]
-          crossings = 0
-          vertical_segments.each do |x, seg_y_min, seg_y_max|
-            next if x <= x_min
-            crossings += 1 if seg_y_min < y_max && y_max < seg_y_max
-          end
-          next unless crossings.odd?
+          next unless point_inside?(x_min, y_max, vertical_segments, v_x_coords)
         end
         unless boundary_points[(x_max << 20) | y_max]
-          crossings = 0
-          vertical_segments.each do |x, seg_y_min, seg_y_max|
-            next if x <= x_max
-            crossings += 1 if seg_y_min < y_max && y_max < seg_y_max
-          end
-          next unless crossings.odd?
+          next unless point_inside?(x_max, y_max, vertical_segments, v_x_coords)
         end
 
         # Check vertical segments
         seg_valid = true
-        vertical_segments.each do |x, seg_y_min, seg_y_max|
-          next if x <= x_min || x >= x_max
+        start = bsearch_left(v_x_coords, x_min + 1)
+        (start...n_vseg).each do |k|
+          x, seg_y_min, seg_y_max = vertical_segments[k]
+          break if x >= x_max
           if (seg_y_min < y_min && y_min < seg_y_max) ||
              (seg_y_min < y_max && y_max < seg_y_max) ||
              (y_min < seg_y_min && seg_y_max < y_max)
@@ -108,8 +118,10 @@ module Day9
         next unless seg_valid
 
         # Check horizontal segments
-        horizontal_segments.each do |y, seg_x_min, seg_x_max|
-          next if y <= y_min || y >= y_max
+        start = bsearch_left(h_y_coords, y_min + 1)
+        (start...n_hseg).each do |k|
+          y, seg_x_min, seg_x_max = horizontal_segments[k]
+          break if y >= y_max
           if (seg_x_min < x_min && x_min < seg_x_max) ||
              (seg_x_min < x_max && x_max < seg_x_max) ||
              (x_min < seg_x_min && seg_x_max < x_max)

@@ -143,7 +143,10 @@ def run_javascript():
     """Run JavaScript solutions and return timings."""
     os.chdir(ROOT / 'javascript')
     code = '''
+(async () => {
 const mods = [1,2,3,4,5,6,7,8,9,10].map(d => require('./day' + d));
+// Wait for day10 HiGHS solver to be ready
+if (mods[9].highsPromise) await mods[9].highsPromise;
 for (let i = 0; i < 10; i++) {
     const dayNum = i + 1;
     const mod = mods[i];
@@ -168,6 +171,7 @@ for (let i = 0; i < 10; i++) {
     }
     console.log(dayNum + ',' + t1.toFixed(4) + ',' + t2.toFixed(4));
 }
+})();
 '''
     result = subprocess.run(['node', '-e', code], capture_output=True, text=True)
     timings = {}

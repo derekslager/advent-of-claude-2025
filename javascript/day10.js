@@ -1,5 +1,13 @@
 const fs = require('fs');
 
+let highsResolver;
+let highsSolver = null;
+const highsPromise = require('highs')().then(solver => {
+    highsSolver = solver;
+    if (highsResolver) highsResolver();
+    return solver;
+});
+
 function parseInput(filename) {
     const lines = fs.readFileSync(filename, 'utf8').trim().split('\n');
     const machines = [];
@@ -129,7 +137,71 @@ function solveGF2(target, buttons) {
     return minPresses === Infinity ? -1 : minPresses;
 }
 
+async function solveIntegerSystemHiGHS(target, buttons, solver) {
+    const nCounters = target.length;
+    const nButtons = buttons.length;
+
+    if (nButtons === 0) {
+        return target.every(t => t === 0) ? 0 : -1;
+    }
+
+    if (target.every(t => t === 0)) {
+        return 0;
+    }
+
+    const maxVal = Math.max(...target) + 10;
+
+    // Build LP format problem
+    let lp = 'Minimize\n obj:';
+    for (let i = 0; i < nButtons; i++) {
+        lp += ` + x${i}`;
+    }
+    lp += '\nSubject To\n';
+
+    for (let counter = 0; counter < nCounters; counter++) {
+        const terms = [];
+        for (let btnIdx = 0; btnIdx < nButtons; btnIdx++) {
+            if (buttons[btnIdx].includes(counter)) {
+                terms.push(`x${btnIdx}`);
+            }
+        }
+        if (terms.length > 0) {
+            lp += ` c${counter}: ${terms.join(' + ')} = ${target[counter]}\n`;
+        } else if (target[counter] !== 0) {
+            return -1; // Infeasible
+        }
+    }
+
+    lp += 'Bounds\n';
+    for (let i = 0; i < nButtons; i++) {
+        lp += ` 0 <= x${i} <= ${maxVal}\n`;
+    }
+
+    lp += 'General\n';
+    for (let i = 0; i < nButtons; i++) {
+        lp += ` x${i}\n`;
+    }
+
+    lp += 'End\n';
+
+    try {
+        const result = solver.solve(lp);
+        if (result.Status === 'Optimal') {
+            let total = 0;
+            for (let i = 0; i < nButtons; i++) {
+                const val = result.Columns[`x${i}`];
+                if (val) total += Math.round(val.Primal);
+            }
+            return total;
+        }
+        return -1;
+    } catch (e) {
+        return -1;
+    }
+}
+
 function solveIntegerSystem(target, buttons) {
+    // Synchronous fallback - used if HiGHS not available
     const nCounters = target.length;
     const nButtons = buttons.length;
 
@@ -157,7 +229,7 @@ function solveIntegerSystem(target, buttons) {
         augmented.push(row);
     }
 
-    // Gaussian elimination over rationals (keep as integers with scaling)
+    // Gaussian elimination
     const pivotCols = [];
     let pivotRow = 0;
 
@@ -174,7 +246,6 @@ function solveIntegerSystem(target, buttons) {
         [augmented[pivotRow], augmented[found]] = [augmented[found], augmented[pivotRow]];
         pivotCols.push(col);
 
-        // Eliminate using integer arithmetic
         for (let row = 0; row < nCounters; row++) {
             if (row !== pivotRow && augmented[row][col] !== 0) {
                 const a = augmented[pivotRow][col];
@@ -182,7 +253,6 @@ function solveIntegerSystem(target, buttons) {
                 for (let c = 0; c <= nButtons; c++) {
                     augmented[row][c] = augmented[row][c] * a - augmented[pivotRow][c] * b;
                 }
-                // Reduce by GCD to prevent overflow
                 let g = 0;
                 for (let c = 0; c <= nButtons; c++) {
                     g = gcd(g, augmented[row][c]);
@@ -211,61 +281,18 @@ function solveIntegerSystem(target, buttons) {
         }
     }
 
-    // Identify free variables
+    // Try solution with free vars = 0
+    const pivotSet = new Set(pivotCols);
     const freeCols = [];
     for (let c = 0; c < nButtons; c++) {
-        if (!pivotCols.includes(c)) freeCols.push(c);
+        if (!pivotSet.has(c)) freeCols.push(c);
     }
 
-    // For each assignment of free variables, compute the unique solution
-    // and check if it's valid (non-negative integers)
-    let bestResult = Infinity;
-    const maxFree = Math.max(...target) + 10;
-
-    const tryFreeVars = (idx, freeVals, currentSum) => {
-        if (currentSum >= bestResult) return;
-
-        if (idx === freeCols.length) {
-            const solution = new Array(nButtons).fill(0);
-
-            // Set free variables
-            for (let i = 0; i < freeCols.length; i++) {
-                solution[freeCols[i]] = freeVals[i];
-            }
-
-            // Back-substitute for pivot variables
-            for (let i = pivotCols.length - 1; i >= 0; i--) {
-                const col = pivotCols[i];
-                let rhs = augmented[i][nButtons];
-                for (let c = col + 1; c < nButtons; c++) {
-                    rhs -= augmented[i][c] * solution[c];
-                }
-                const pivot = augmented[i][col];
-                if (rhs % pivot !== 0) return;
-                solution[col] = rhs / pivot;
-                if (solution[col] < 0) return;
-            }
-
-            const total = solution.reduce((a, b) => a + b, 0);
-            if (total < bestResult) {
-                bestResult = total;
-            }
-            return;
-        }
-
-        // Try values for this free variable
-        for (let v = 0; v <= maxFree && v + currentSum < bestResult; v++) {
-            freeVals[idx] = v;
-            tryFreeVars(idx + 1, freeVals, currentSum + v);
-        }
-    };
-
-    // If few free variables, enumerate; otherwise use heuristics
-    if (freeCols.length <= 4) {
-        tryFreeVars(0, new Array(freeCols.length).fill(0), 0);
-    } else if (freeCols.length === 0) {
-        // No free variables - unique solution
+    const trySolution = (freeVals) => {
         const solution = new Array(nButtons).fill(0);
+        for (let i = 0; i < freeCols.length; i++) {
+            solution[freeCols[i]] = freeVals[i];
+        }
         for (let i = pivotCols.length - 1; i >= 0; i--) {
             const col = pivotCols[i];
             let rhs = augmented[i][nButtons];
@@ -274,41 +301,37 @@ function solveIntegerSystem(target, buttons) {
             }
             const pivot = augmented[i][col];
             if (rhs % pivot !== 0) return -1;
-            solution[col] = rhs / pivot;
-            if (solution[col] < 0) return -1;
+            const val = rhs / pivot;
+            if (val < 0) return -1;
+            solution[col] = val;
         }
-        bestResult = solution.reduce((a, b) => a + b, 0);
-    } else {
-        // Many free variables - use greedy + local search
-        // Start with all free vars = 0 and increase if needed
-        for (let attempts = 0; attempts < 10000 && bestResult === Infinity; attempts++) {
-            const freeVals = freeCols.map(() => Math.floor(Math.random() * 50));
-            const solution = new Array(nButtons).fill(0);
+        return solution.reduce((a, b) => a + b, 0);
+    };
 
-            for (let i = 0; i < freeCols.length; i++) {
-                solution[freeCols[i]] = freeVals[i];
-            }
+    if (freeCols.length === 0) {
+        return trySolution([]);
+    }
 
-            let valid = true;
-            for (let i = pivotCols.length - 1; i >= 0; i--) {
-                const col = pivotCols[i];
-                let rhs = augmented[i][nButtons];
-                for (let c = col + 1; c < nButtons; c++) {
-                    rhs -= augmented[i][c] * solution[c];
-                }
-                const pivot = augmented[i][col];
-                if (rhs % pivot !== 0 || rhs / pivot < 0) {
-                    valid = false;
-                    break;
-                }
-                solution[col] = rhs / pivot;
-            }
+    const zeroResult = trySolution(new Array(freeCols.length).fill(0));
+    if (zeroResult >= 0) return zeroResult;
 
-            if (valid) {
-                const total = solution.reduce((a, b) => a + b, 0);
-                if (total < bestResult) bestResult = total;
+    let bestResult = Infinity;
+    const maxFree = Math.max(...target) + 10;
+
+    if (freeCols.length <= 4) {
+        const enumerate = (idx, freeVals, currentSum) => {
+            if (currentSum >= bestResult) return;
+            if (idx === freeCols.length) {
+                const result = trySolution(freeVals);
+                if (result >= 0 && result < bestResult) bestResult = result;
+                return;
             }
-        }
+            for (let v = 0; v <= maxFree && v + currentSum < bestResult; v++) {
+                freeVals[idx] = v;
+                enumerate(idx + 1, freeVals, currentSum + v);
+            }
+        };
+        enumerate(0, new Array(freeCols.length).fill(0), 0);
     }
 
     return bestResult === Infinity ? -1 : bestResult;
@@ -325,7 +348,86 @@ function solvePart1(machines) {
     return total;
 }
 
+function solvePart2Sync(machines, solver) {
+    let total = 0;
+    for (const machine of machines) {
+        const presses = solveIntegerSystemHiGHSSync(machine.joltage, machine.buttons, solver);
+        if (presses >= 0) {
+            total += presses;
+        }
+    }
+    return total;
+}
+
+function solveIntegerSystemHiGHSSync(target, buttons, solver) {
+    const nCounters = target.length;
+    const nButtons = buttons.length;
+
+    if (nButtons === 0) {
+        return target.every(t => t === 0) ? 0 : -1;
+    }
+
+    if (target.every(t => t === 0)) {
+        return 0;
+    }
+
+    const maxVal = Math.max(...target) + 10;
+
+    // Build LP format problem
+    let lp = 'Minimize\n obj:';
+    for (let i = 0; i < nButtons; i++) {
+        lp += ` + x${i}`;
+    }
+    lp += '\nSubject To\n';
+
+    for (let counter = 0; counter < nCounters; counter++) {
+        const terms = [];
+        for (let btnIdx = 0; btnIdx < nButtons; btnIdx++) {
+            if (buttons[btnIdx].includes(counter)) {
+                terms.push(`x${btnIdx}`);
+            }
+        }
+        if (terms.length > 0) {
+            lp += ` c${counter}: ${terms.join(' + ')} = ${target[counter]}\n`;
+        } else if (target[counter] !== 0) {
+            return -1;
+        }
+    }
+
+    lp += 'Bounds\n';
+    for (let i = 0; i < nButtons; i++) {
+        lp += ` 0 <= x${i} <= ${maxVal}\n`;
+    }
+
+    lp += 'General\n';
+    for (let i = 0; i < nButtons; i++) {
+        lp += ` x${i}\n`;
+    }
+
+    lp += 'End\n';
+
+    try {
+        const result = solver.solve(lp);
+        if (result.Status === 'Optimal') {
+            let total = 0;
+            for (let i = 0; i < nButtons; i++) {
+                const val = result.Columns[`x${i}`];
+                if (val) total += Math.round(val.Primal);
+            }
+            return total;
+        }
+        return -1;
+    } catch (e) {
+        return -1;
+    }
+}
+
 function solvePart2(machines) {
+    // Wait for HiGHS to be ready if not already
+    if (highsSolver) {
+        return solvePart2Sync(machines, highsSolver);
+    }
+    // Fallback to old method if HiGHS not available
     let total = 0;
     for (const machine of machines) {
         const presses = solveIntegerSystem(machine.joltage, machine.buttons);
@@ -336,7 +438,8 @@ function solvePart2(machines) {
     return total;
 }
 
-if (require.main === module) {
+async function main() {
+    const solver = await highsPromise;
     const machines = parseInput('../resources/day10-input.txt');
 
     let start = performance.now();
@@ -344,11 +447,15 @@ if (require.main === module) {
     const t1 = performance.now() - start;
 
     start = performance.now();
-    const p2 = solvePart2(machines);
+    const p2 = solvePart2Sync(machines, solver);
     const t2 = performance.now() - start;
 
     console.log(`Part 1: ${p1} (${t1.toFixed(2)}ms)`);
     console.log(`Part 2: ${p2} (${t2.toFixed(2)}ms)`);
 }
 
-module.exports = { parseInput, solvePart1, solvePart2 };
+if (require.main === module) {
+    main();
+}
+
+module.exports = { parseInput, solvePart1, solvePart2, highsPromise };
