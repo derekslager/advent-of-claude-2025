@@ -32,46 +32,62 @@
                 (recur col (conj problems problem-lines))))))))))
 
 (defn solve-problem-part1 [problem-lines]
-  (let [numbers (atom [])
-        operator (atom nil)]
-    (doseq [line problem-lines]
-      (let [stripped (str/trim line)]
-        (cond
-          (= stripped "+") (reset! operator :+)
-          (= stripped "*") (reset! operator :*)
-          (not (str/blank? stripped))
-          (let [num-str (apply str (filter #(Character/isDigit %) stripped))]
-            (when (seq num-str)
-              (swap! numbers conj (parse-long num-str)))))))
-    (if (or (empty? @numbers) (nil? @operator))
+  (let [{:keys [numbers operator]}
+        (reduce
+         (fn [state line]
+           (let [^String stripped (str/trim line)]
+             (cond
+               (= stripped "+") (assoc state :operator :+)
+               (= stripped "*") (assoc state :operator :*)
+               (not (str/blank? stripped))
+               (let [num-str (apply str (filter #(Character/isDigit ^char %) stripped))]
+                 (if (seq num-str)
+                   (update state :numbers conj (parse-long num-str))
+                   state))
+               :else state)))
+         {:numbers [] :operator nil}
+         problem-lines)]
+    (if (or (empty? numbers) (nil? operator))
       0
-      (case @operator
-        :+ (reduce + @numbers)
-        :* (reduce * @numbers)))))
+      (case operator
+        :+ (reduce + numbers)
+        :* (reduce * numbers)))))
 
 (defn solve-problem-part2 [problem-lines]
   (when (seq problem-lines)
-    (let [width (count (first problem-lines))
+    (let [^String first-line (first problem-lines)
+          width (.length first-line)
           num-rows (dec (count problem-lines))
-          last-line (str/trim (last problem-lines))
+          ^String last-line (str/trim (last problem-lines))
           operator (cond
                      (= last-line "+") :+
                      (= last-line "*") :*
-                     :else (some (fn [line]
-                                   (some (fn [c]
+                     :else (loop [lines problem-lines]
+                             (when (seq lines)
+                               (let [^String line (first lines)]
+                                 (or (loop [i 0]
+                                       (when (< i (.length line))
+                                         (let [c (.charAt line i)]
                                            (cond (= c \+) :+
                                                  (= c \*) :*
-                                                 :else nil))
-                                         line))
-                                 problem-lines))
-          numbers (for [col (range (dec width) -1 -1)
-                        :let [num-str (apply str
-                                             (for [row (range num-rows)
-                                                   :let [ch (get (nth problem-lines row) col)]
-                                                   :when (and ch (Character/isDigit ch))]
-                                               ch))]
-                        :when (seq num-str)]
-                    (parse-long num-str))]
+                                                 :else (recur (inc i))))))
+                                     (recur (rest lines)))))))
+          lines-vec (vec problem-lines)
+          numbers (loop [col (dec width)
+                         nums (transient [])]
+                    (if (< col 0)
+                      (persistent! nums)
+                      (let [sb (StringBuilder.)]
+                        (loop [row 0]
+                          (when (< row num-rows)
+                            (let [^String line (nth lines-vec row)
+                                  ch (.charAt line col)]
+                              (when (Character/isDigit ch)
+                                (.append sb ch)))
+                            (recur (inc row))))
+                        (if (pos? (.length sb))
+                          (recur (dec col) (conj! nums (parse-long (.toString sb))))
+                          (recur (dec col) nums)))))]
       (if (or (empty? numbers) (nil? operator))
         0
         (case operator

@@ -36,10 +36,26 @@
               n)))
 
 (defn solve-part2 [ranges]
-  (reduce + (for [[start end] ranges
-                  n (range start (inc end))
-                  :when (repeated-pattern? n)]
-              n)))
+  (let [check-repeated (fn [n]
+                         (let [^String s (str n)
+                               len (.length s)]
+                           (loop [plen 1]
+                             (when (<= plen (quot len 2))
+                               (if (zero? (rem len plen))
+                                 (let [reps (quot len plen)]
+                                   (if (loop [i 0]
+                                         (if (>= i len)
+                                           true
+                                           (if (= (.charAt s i) (.charAt s (rem i plen)))
+                                             (recur (inc i))
+                                             false)))
+                                     true
+                                     (recur (inc plen))))
+                                 (recur (inc plen)))))))]
+    (reduce + (for [[start end] ranges
+                    n (range start (inc end))
+                    :when (check-repeated n)]
+                n))))
 
 (defn -main [& _]
   (let [input (parse-input "day2-input.txt")]

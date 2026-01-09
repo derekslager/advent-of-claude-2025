@@ -10,7 +10,7 @@ from pathlib import Path
 import tiktoken
 
 ROOT = Path(__file__).parent
-DAYS = range(1, 11)
+DAYS = range(1, 13)
 LANGUAGES = ['Python', 'JavaScript', 'Rust', 'C++', 'Clojure', 'Ruby']
 
 def count_lines():
@@ -108,10 +108,10 @@ def run_python():
     os.chdir(ROOT / 'python')
     code = '''
 import time
-import day1, day2, day3, day4, day5, day6, day7, day8, day9, day10
+import day1, day2, day3, day4, day5, day6, day7, day8, day9, day10, day11, day12
 
 results = []
-for day_num, mod in enumerate([day1, day2, day3, day4, day5, day6, day7, day8, day9, day10], 1):
+for day_num, mod in enumerate([day1, day2, day3, day4, day5, day6, day7, day8, day9, day10, day11, day12], 1):
     input_file = f'../resources/day{day_num}-input.txt'
     if day_num == 5:
         ranges, ids = mod.parse_input(input_file)
@@ -121,6 +121,12 @@ for day_num, mod in enumerate([day1, day2, day3, day4, day5, day6, day7, day8, d
         start = time.perf_counter()
         mod.solve_part2(ranges)
         t2 = (time.perf_counter() - start) * 1000
+    elif day_num == 12:
+        shapes, regions = mod.parse_input(input_file)
+        start = time.perf_counter()
+        mod.solve_part1(shapes, regions)
+        t1 = (time.perf_counter() - start) * 1000
+        t2 = 0  # Day 12 only has part 1
     else:
         inp = mod.parse_input(input_file)
         start = time.perf_counter()
@@ -144,10 +150,10 @@ def run_javascript():
     os.chdir(ROOT / 'javascript')
     code = '''
 (async () => {
-const mods = [1,2,3,4,5,6,7,8,9,10].map(d => require('./day' + d));
+const mods = [1,2,3,4,5,6,7,8,9,10,11,12].map(d => require('./day' + d));
 // Wait for day10 HiGHS solver to be ready
 if (mods[9].highsPromise) await mods[9].highsPromise;
-for (let i = 0; i < 10; i++) {
+for (let i = 0; i < 12; i++) {
     const dayNum = i + 1;
     const mod = mods[i];
     const inputFile = '../resources/day' + dayNum + '-input.txt';
@@ -160,6 +166,12 @@ for (let i = 0; i < 10; i++) {
         start = performance.now();
         mod.solvePart2(ranges);
         t2 = performance.now() - start;
+    } else if (dayNum === 12) {
+        const { shapes, regions } = mod.parseInput(inputFile);
+        let start = performance.now();
+        mod.solvePart1(shapes, regions);
+        t1 = performance.now() - start;
+        t2 = 0;  // Day 12 only has part 1
     } else {
         const input = mod.parseInput(inputFile);
         let start = performance.now();
@@ -193,7 +205,10 @@ def run_rust():
 
     for line in result.stdout.split('\n'):
         if 'Day' in line and '===' in line:
-            if current_day and len(times) == 2:
+            if current_day and len(times) >= 1:
+                # Day 12 only has 1 part
+                if len(times) == 1:
+                    times.append(0)
                 timings[current_day] = tuple(times)
             match = re.search(r'Day (\d+)', line)
             if match:
@@ -209,7 +224,9 @@ def run_rust():
                     val /= 1000  # Convert to ms
                 times.append(val)
 
-    if current_day and len(times) == 2:
+    if current_day and len(times) >= 1:
+        if len(times) == 1:
+            times.append(0)
         timings[current_day] = tuple(times)
 
     return timings
@@ -227,7 +244,10 @@ def run_cpp():
             match = re.search(r'\(([\d.]+)ms\)', line)
             if match:
                 times.append(float(match.group(1)))
-        if len(times) == 2:
+        if len(times) >= 1:
+            # Day 12 only has 1 part
+            if len(times) == 1:
+                times.append(0)
             timings[day] = tuple(times)
 
     return timings
@@ -243,7 +263,10 @@ def run_clojure():
 
     for line in result.stdout.split('\n'):
         if 'Day' in line and '===' in line:
-            if current_day and len(times) == 2:
+            if current_day and len(times) >= 1:
+                # Day 12 only has 1 part
+                if len(times) == 1:
+                    times.append(0)
                 timings[current_day] = tuple(times)
             match = re.search(r'Day (\d+)', line)
             if match:
@@ -254,7 +277,9 @@ def run_clojure():
             if match:
                 times.append(float(match.group(1)))
 
-    if current_day and len(times) == 2:
+    if current_day and len(times) >= 1:
+        if len(times) == 1:
+            times.append(0)
         timings[current_day] = tuple(times)
 
     return timings
@@ -273,9 +298,11 @@ require_relative 'day7'
 require_relative 'day8'
 require_relative 'day9'
 require_relative 'day10'
+require_relative 'day11'
+require_relative 'day12'
 
-mods = [Day1, Day2, Day3, Day4, Day5, Day6, Day7, Day8, Day9, Day10]
-(1..10).each do |day_num|
+mods = [Day1, Day2, Day3, Day4, Day5, Day6, Day7, Day8, Day9, Day10, Day11, Day12]
+(1..12).each do |day_num|
   mod = mods[day_num - 1]
   input_file = "../resources/day#{day_num}-input.txt"
 
@@ -287,6 +314,12 @@ mods = [Day1, Day2, Day3, Day4, Day5, Day6, Day7, Day8, Day9, Day10]
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     mod.solve_part2(input[:ranges])
     t2 = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - start) * 1000
+  elsif day_num == 12
+    input = mod.parse_input(input_file)
+    start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    mod.solve_part1(input)
+    t1 = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - start) * 1000
+    t2 = 0  # Day 12 only has part 1
   else
     input = mod.parse_input(input_file)
     start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -407,6 +440,9 @@ def main():
 
     for day in DAYS:
         for part in [1, 2]:
+            # Day 12 only has part 1
+            if day == 12 and part == 2:
+                continue
             row = f"| {day}   | {part}    |"
             for lang in LANGUAGES:
                 if day in timings[lang]:
