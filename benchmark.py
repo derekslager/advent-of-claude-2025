@@ -2,7 +2,6 @@
 """Benchmark all Advent of Code solutions across all languages."""
 
 import subprocess
-import time
 import re
 import os
 from pathlib import Path

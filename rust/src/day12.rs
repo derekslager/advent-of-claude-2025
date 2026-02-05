@@ -72,7 +72,3 @@ pub fn solve_part1(input: &Input) -> i32 {
 
     count
 }
-
-pub fn solve_part2(input: &Input) -> i32 {
-    solve_part1(input)
-}

@@ -19,11 +19,6 @@ module Day10
     end
   end
 
-  def self.gcd(a, b)
-    a, b = a.abs, b.abs
-    b == 0 ? a : gcd(b, a % b)
-  end
-
   def self.solve_gf2(target, buttons)
     n_lights = target.length
     n_buttons = buttons.length

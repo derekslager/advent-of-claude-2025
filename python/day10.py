@@ -2,7 +2,7 @@
 """Day 10: Factory - Button puzzles with light toggling and counter incrementing."""
 
 import re
-from typing import List, Tuple
+from typing import List
 
 def parse_input(filename: str) -> List[dict]:
     machines = []
@@ -97,7 +97,6 @@ def solve_gf2(target: List[int], buttons: List[List[int]]) -> int:
             solution[col] = (mask >> i) & 1
 
         # Back substitute for pivot variables
-        valid = True
         for i in range(len(pivot_cols) - 1, -1, -1):
             col = pivot_cols[i]
             val = matrix[i][n_buttons]
@@ -105,8 +104,7 @@ def solve_gf2(target: List[int], buttons: List[List[int]]) -> int:
                 val ^= matrix[i][c] * solution[c]
             solution[col] = val
 
-        if valid:
-            min_presses = min(min_presses, sum(solution))
+        min_presses = min(min_presses, sum(solution))
 
     return min_presses if min_presses != float('inf') else -1
 
@@ -162,20 +160,7 @@ def solve_integer_system(target: List[int], buttons: List[List[int]]) -> int:
     except ImportError:
         pass
 
-    # Fallback: greedy + exhaustive for small cases
-    # Use a smarter approach based on solving the system
-
-    # Find a particular solution using extended methods
-    # For simplicity, try a greedy approach
-
-    from itertools import combinations
-
-    # Try finding minimum by checking combinations of button press counts
-    # This is exponential but works for small inputs
-
-    max_presses = max(target) * 2 if target else 0
-
-    # Use dynamic programming or BFS
+    # Fallback: BFS for small cases
     from collections import deque
 
     # State: tuple of current counter values

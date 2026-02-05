@@ -19,16 +19,6 @@
          (let [half (/ len 2)]
            (= (subs s 0 half) (subs s half))))))
 
-(defn repeated-pattern? [n]
-  (let [s (str n)
-        len (count s)]
-    (some (fn [pattern-len]
-            (when (zero? (mod len pattern-len))
-              (let [pattern (subs s 0 pattern-len)
-                    reps (quot len pattern-len)]
-                (= s (apply str (repeat reps pattern))))))
-          (range 1 (inc (quot len 2))))))
-
 (defn solve-part1 [ranges]
   (reduce + (for [[start end] ranges
                   n (range start (inc end))
@@ -42,15 +32,14 @@
                            (loop [plen 1]
                              (when (<= plen (quot len 2))
                                (if (zero? (rem len plen))
-                                 (let [reps (quot len plen)]
-                                   (if (loop [i 0]
-                                         (if (>= i len)
-                                           true
-                                           (if (= (.charAt s i) (.charAt s (rem i plen)))
-                                             (recur (inc i))
-                                             false)))
-                                     true
-                                     (recur (inc plen))))
+                                 (if (loop [i 0]
+                                       (if (>= i len)
+                                         true
+                                         (if (= (.charAt s i) (.charAt s (rem i plen)))
+                                           (recur (inc i))
+                                           false)))
+                                   true
+                                   (recur (inc plen)))
                                  (recur (inc plen)))))))]
     (reduce + (for [[start end] ranges
                     n (range start (inc end))

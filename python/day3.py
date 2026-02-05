@@ -23,8 +23,6 @@ def max_joltage_2(bank):
 
 def max_joltage_12(bank):
     n = len(bank)
-    digits_to_remove = n - 12
-
     # Greedy: for each position, pick the largest digit we can afford
     result = []
     start = 0

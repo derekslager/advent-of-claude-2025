@@ -3,8 +3,6 @@ import time
 from pathlib import Path
 import numpy as np
 from numba import njit
-from numba.typed import Dict
-from numba.core import types
 
 def parse_input(filename):
     points = []

@@ -1,12 +1,6 @@
 const fs = require('fs');
 
-let highsResolver;
-let highsSolver = null;
-const highsPromise = require('highs')().then(solver => {
-    highsSolver = solver;
-    if (highsResolver) highsResolver();
-    return solver;
-});
+const highsPromise = require('highs')();
 
 function parseInput(filename) {
     const lines = fs.readFileSync(filename, 'utf8').trim().split('\n');
@@ -137,206 +131,6 @@ function solveGF2(target, buttons) {
     return minPresses === Infinity ? -1 : minPresses;
 }
 
-async function solveIntegerSystemHiGHS(target, buttons, solver) {
-    const nCounters = target.length;
-    const nButtons = buttons.length;
-
-    if (nButtons === 0) {
-        return target.every(t => t === 0) ? 0 : -1;
-    }
-
-    if (target.every(t => t === 0)) {
-        return 0;
-    }
-
-    const maxVal = Math.max(...target) + 10;
-
-    // Build LP format problem
-    let lp = 'Minimize\n obj:';
-    for (let i = 0; i < nButtons; i++) {
-        lp += ` + x${i}`;
-    }
-    lp += '\nSubject To\n';
-
-    for (let counter = 0; counter < nCounters; counter++) {
-        const terms = [];
-        for (let btnIdx = 0; btnIdx < nButtons; btnIdx++) {
-            if (buttons[btnIdx].includes(counter)) {
-                terms.push(`x${btnIdx}`);
-            }
-        }
-        if (terms.length > 0) {
-            lp += ` c${counter}: ${terms.join(' + ')} = ${target[counter]}\n`;
-        } else if (target[counter] !== 0) {
-            return -1; // Infeasible
-        }
-    }
-
-    lp += 'Bounds\n';
-    for (let i = 0; i < nButtons; i++) {
-        lp += ` 0 <= x${i} <= ${maxVal}\n`;
-    }
-
-    lp += 'General\n';
-    for (let i = 0; i < nButtons; i++) {
-        lp += ` x${i}\n`;
-    }
-
-    lp += 'End\n';
-
-    try {
-        const result = solver.solve(lp);
-        if (result.Status === 'Optimal') {
-            let total = 0;
-            for (let i = 0; i < nButtons; i++) {
-                const val = result.Columns[`x${i}`];
-                if (val) total += Math.round(val.Primal);
-            }
-            return total;
-        }
-        return -1;
-    } catch (e) {
-        return -1;
-    }
-}
-
-function solveIntegerSystem(target, buttons) {
-    // Synchronous fallback - used if HiGHS not available
-    const nCounters = target.length;
-    const nButtons = buttons.length;
-
-    if (nButtons === 0) {
-        return target.every(t => t === 0) ? 0 : -1;
-    }
-
-    if (target.every(t => t === 0)) {
-        return 0;
-    }
-
-    // GCD helper for exact rational arithmetic
-    const gcd = (a, b) => {
-        a = Math.abs(a);
-        b = Math.abs(b);
-        while (b) { [a, b] = [b, a % b]; }
-        return a;
-    };
-
-    // Build augmented matrix [A | b]
-    const augmented = [];
-    for (let i = 0; i < nCounters; i++) {
-        const row = buttons.map(btn => btn.includes(i) ? 1 : 0);
-        row.push(target[i]);
-        augmented.push(row);
-    }
-
-    // Gaussian elimination
-    const pivotCols = [];
-    let pivotRow = 0;
-
-    for (let col = 0; col < nButtons && pivotRow < nCounters; col++) {
-        let found = -1;
-        for (let row = pivotRow; row < nCounters; row++) {
-            if (augmented[row][col] !== 0) {
-                found = row;
-                break;
-            }
-        }
-        if (found === -1) continue;
-
-        [augmented[pivotRow], augmented[found]] = [augmented[found], augmented[pivotRow]];
-        pivotCols.push(col);
-
-        for (let row = 0; row < nCounters; row++) {
-            if (row !== pivotRow && augmented[row][col] !== 0) {
-                const a = augmented[pivotRow][col];
-                const b = augmented[row][col];
-                for (let c = 0; c <= nButtons; c++) {
-                    augmented[row][c] = augmented[row][c] * a - augmented[pivotRow][c] * b;
-                }
-                let g = 0;
-                for (let c = 0; c <= nButtons; c++) {
-                    g = gcd(g, augmented[row][c]);
-                }
-                if (g > 1) {
-                    for (let c = 0; c <= nButtons; c++) {
-                        augmented[row][c] /= g;
-                    }
-                }
-            }
-        }
-        pivotRow++;
-    }
-
-    // Check for inconsistency
-    for (let row = 0; row < nCounters; row++) {
-        let allZero = true;
-        for (let c = 0; c < nButtons; c++) {
-            if (augmented[row][c] !== 0) {
-                allZero = false;
-                break;
-            }
-        }
-        if (allZero && augmented[row][nButtons] !== 0) {
-            return -1;
-        }
-    }
-
-    // Try solution with free vars = 0
-    const pivotSet = new Set(pivotCols);
-    const freeCols = [];
-    for (let c = 0; c < nButtons; c++) {
-        if (!pivotSet.has(c)) freeCols.push(c);
-    }
-
-    const trySolution = (freeVals) => {
-        const solution = new Array(nButtons).fill(0);
-        for (let i = 0; i < freeCols.length; i++) {
-            solution[freeCols[i]] = freeVals[i];
-        }
-        for (let i = pivotCols.length - 1; i >= 0; i--) {
-            const col = pivotCols[i];
-            let rhs = augmented[i][nButtons];
-            for (let c = col + 1; c < nButtons; c++) {
-                rhs -= augmented[i][c] * solution[c];
-            }
-            const pivot = augmented[i][col];
-            if (rhs % pivot !== 0) return -1;
-            const val = rhs / pivot;
-            if (val < 0) return -1;
-            solution[col] = val;
-        }
-        return solution.reduce((a, b) => a + b, 0);
-    };
-
-    if (freeCols.length === 0) {
-        return trySolution([]);
-    }
-
-    const zeroResult = trySolution(new Array(freeCols.length).fill(0));
-    if (zeroResult >= 0) return zeroResult;
-
-    let bestResult = Infinity;
-    const maxFree = Math.max(...target) + 10;
-
-    if (freeCols.length <= 4) {
-        const enumerate = (idx, freeVals, currentSum) => {
-            if (currentSum >= bestResult) return;
-            if (idx === freeCols.length) {
-                const result = trySolution(freeVals);
-                if (result >= 0 && result < bestResult) bestResult = result;
-                return;
-            }
-            for (let v = 0; v <= maxFree && v + currentSum < bestResult; v++) {
-                freeVals[idx] = v;
-                enumerate(idx + 1, freeVals, currentSum + v);
-            }
-        };
-        enumerate(0, new Array(freeCols.length).fill(0), 0);
-    }
-
-    return bestResult === Infinity ? -1 : bestResult;
-}
-
 function solvePart1(machines) {
     let total = 0;
     for (const machine of machines) {
@@ -348,18 +142,7 @@ function solvePart1(machines) {
     return total;
 }
 
-function solvePart2Sync(machines, solver) {
-    let total = 0;
-    for (const machine of machines) {
-        const presses = solveIntegerSystemHiGHSSync(machine.joltage, machine.buttons, solver);
-        if (presses >= 0) {
-            total += presses;
-        }
-    }
-    return total;
-}
-
-function solveIntegerSystemHiGHSSync(target, buttons, solver) {
+function solveIntegerSystemHiGHS(target, buttons, solver) {
     const nCounters = target.length;
     const nButtons = buttons.length;
 
@@ -422,15 +205,10 @@ function solveIntegerSystemHiGHSSync(target, buttons, solver) {
     }
 }
 
-function solvePart2(machines) {
-    // Wait for HiGHS to be ready if not already
-    if (highsSolver) {
-        return solvePart2Sync(machines, highsSolver);
-    }
-    // Fallback to old method if HiGHS not available
+function solvePart2(machines, solver) {
     let total = 0;
     for (const machine of machines) {
-        const presses = solveIntegerSystem(machine.joltage, machine.buttons);
+        const presses = solveIntegerSystemHiGHS(machine.joltage, machine.buttons, solver);
         if (presses >= 0) {
             total += presses;
         }
@@ -447,7 +225,7 @@ async function main() {
     const t1 = performance.now() - start;
 
     start = performance.now();
-    const p2 = solvePart2Sync(machines, solver);
+    const p2 = solvePart2(machines, solver);
     const t2 = performance.now() - start;
 
     console.log(`Part 1: ${p1} (${t1.toFixed(2)}ms)`);
