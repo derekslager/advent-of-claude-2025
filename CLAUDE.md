@@ -29,3 +29,8 @@ Regardless of language:
 
 * No solution should take longer than 10 seconds to run.
 * DO NOT CHEAT by using the answers in the instructions files, those are to aid in testing.
+* Day 12 has no Part 2.
+
+# Tools
+
+* Benchmark performance: python3 benchmark.py
